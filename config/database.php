@@ -1,11 +1,10 @@
-
 <?php
 
 function getDatabaseConnection(): PDO
 {
-    $host = '127.0.0.1';
-    $port = '5432';
-    $dbname = 'timserwis_db';
+    $host = getenv('DB_HOST') ?: 'localhost';
+    $port = getenv('DB_PORT') ?: '3306';
+    $dbname = getenv('DB_NAME') ?: 'timserwis_db';
 
     $username = getenv('DB_USER');
     $password = getenv('DB_PASSWORD');
@@ -14,7 +13,7 @@ function getDatabaseConnection(): PDO
         throw new RuntimeException('Brak konfiguracji bazy danych.');
     }
 
-    $dsn = "pgsql:host=$host;port=$port;dbname=$dbname";
+    $dsn = "mysql:host=$host;port=$port;dbname=$dbname;charset=utf8mb4";
 
     return new PDO($dsn, $username, $password, [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
