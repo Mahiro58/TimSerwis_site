@@ -3,6 +3,7 @@
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/media.php';
+require_once __DIR__ . '/content.php';
 
 requireAdmin();
 
@@ -60,7 +61,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         : '';
 
     $content = is_string($contentInput)
-        ? trim($contentInput)
+        ? sanitizePostContent(trim($contentInput))
         : '';
 
     $status = is_string($statusInput)
@@ -69,7 +70,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // Walidacja
 
-    if ($title === '' || $content === '') {
+    if ($title === '' || isPostContentEmpty($content)) {
 
         $error = 'Tytuł i treść są wymagane.';
 
@@ -237,8 +238,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <link
         rel="stylesheet"
+        href="/libs/quill/quill.snow.css"
+    >
+
+    <link
+        rel="stylesheet"
         href="/admin/admin.css"
     >
+
+    <script
+        src="/libs/quill/quill.js"
+        defer
+    ></script>
 
     <script
         src="/admin/create-post.js"
@@ -298,16 +309,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         <!-- Treść -->
 
-        <label for="content">
+        <label id="content-label" for="content">
             Treść aktualności
         </label>
+
+        <div id="editor-wrapper">
+
+            <div
+                id="editor"
+                aria-labelledby="content-label"
+            ></div>
+
+        </div>
 
         <textarea
             id="content"
             name="content"
-            rows="10"
-            required
+            hidden
         ><?= escapeValue($content) ?></textarea>
+
+        <p
+            id="content-error"
+            class="media-error"
+            role="alert"
+        ></p>
 
         <!-- Multimedia -->
 

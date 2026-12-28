@@ -18,3 +18,5 @@ Thumbs.db
 # Edytor
 .vscode/
 .idea/
+
+/vendor/

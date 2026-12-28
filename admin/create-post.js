@@ -1,3 +1,101 @@
+/* ========================================
+   EDYTOR QUILL
+   ======================================== */
+
+const postForm = document.getElementById("post-form");
+const contentInput = document.getElementById("content");
+const contentError = document.getElementById("content-error");
+
+const quill = new Quill("#editor", {
+
+    theme: "snow",
+
+    placeholder: "Wprowadź treść aktualności...",
+
+    modules: {
+
+        toolbar: [
+
+            [{ header: [1, 2, 3, false] }],
+
+            [{ size: ["small", false, "large", "huge"] }],
+
+            ["bold", "italic", "underline", "strike"],
+
+            [{ color: [] }, { background: [] }],
+
+            [{ list: "ordered" }, { list: "bullet" }],
+
+            [{ align: [] }],
+
+            ["blockquote", "link"],
+
+            ["clean"]
+
+        ]
+
+    },
+
+    formats: [
+        "header",
+        "size",
+        "bold",
+        "italic",
+        "underline",
+        "strike",
+        "color",
+        "background",
+        "list",
+        "align",
+        "blockquote",
+        "link"
+    ]
+
+});
+
+// Przywrócenie treści po błędzie formularza
+
+if (contentInput.value.trim() !== "") {
+
+    quill.clipboard.dangerouslyPasteHTML(
+        contentInput.value
+    );
+
+}
+
+// Synchronizacja edytora z formularzem
+
+quill.on("text-change", () => {
+
+    contentInput.value = quill.getSemanticHTML();
+
+    contentError.textContent = "";
+
+});
+
+// Walidacja przed zapisaniem
+
+postForm.addEventListener("submit", event => {
+
+    const text = quill.getText().trim();
+
+    if (text.length === 0) {
+
+        event.preventDefault();
+
+        contentError.textContent =
+            "Treść aktualności jest wymagana.";
+
+        quill.focus();
+
+        return;
+    }
+
+    contentInput.value = quill.getSemanticHTML();
+
+});
+
+
 const imageInput = document.getElementById("images");
 const imagePreview = document.getElementById("image-preview");
 const imageError = document.getElementById("image-error");
