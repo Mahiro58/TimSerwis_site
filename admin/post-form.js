@@ -23,6 +23,8 @@ const mediaEmpty = document.getElementById("media-empty");
 
 const saveButton = document.getElementById("save-post");
 
+const originalButtonText = saveButton.textContent.trim();
+
 
 /* ========================================
    EDYTOR QUILL
@@ -74,6 +76,8 @@ const quill = new Quill("#editor", {
     ]
 
 });
+
+// Wczytanie istniejącej treści aktualności
 
 if (contentInput.value.trim() !== "") {
 
@@ -144,152 +148,12 @@ function formatFileSize(bytes) {
 
 }
 
-function updateMediaInputs() {
+function isLocalMediaPath(path) {
 
-    const imageTransfer = new DataTransfer();
-    const videoTransfer = new DataTransfer();
-
-    const youtubeUrls = [];
-    const mediaOrder = [];
-
-    let imageIndex = 0;
-    let videoIndex = 0;
-    let youtubeIndex = 0;
-
-    for (const media of selectedMedia) {
-
-        switch (media.type) {
-
-            case "image":
-
-                imageTransfer.items.add(media.file);
-
-                mediaOrder.push(
-                    `image:${imageIndex++}`
-                );
-
-                break;
-
-            case "video":
-
-                videoTransfer.items.add(media.file);
-
-                mediaOrder.push(
-                    `video:${videoIndex++}`
-                );
-
-                break;
-
-            case "youtube":
-
-                youtubeUrls.push(media.url);
-
-                mediaOrder.push(
-                    `youtube:${youtubeIndex++}`
-                );
-
-                break;
-
-        }
-
-    }
-
-    imageInput.files = imageTransfer.files;
-    videoInput.files = videoTransfer.files;
-
-    youtubeUrlsInput.value = JSON.stringify(youtubeUrls);
-    mediaOrderInput.value = JSON.stringify(mediaOrder);
+    return typeof path === "string" &&
+        /^\/uploads\/posts\/[a-f0-9]{32}\.(jpg|png|webp|mp4|webm)$/.test(path);
 
 }
-
-
-/* ========================================
-   DODAWANIE PLIKÓW
-   ======================================== */
-
-function addFiles(files, type) {
-
-    const config = MEDIA_LIMITS[type];
-    const errors = [];
-
-    for (const file of files) {
-
-        if (countMedia(type) >= config.count) {
-
-            errors.push(
-                `Przekroczono limit: ${config.count} plików tego typu.`
-            );
-
-            break;
-
-        }
-
-        if (!config.types.includes(file.type)) {
-
-            errors.push(
-                `Niedozwolony format: ${file.name}`
-            );
-
-            continue;
-
-        }
-
-        if (file.size === 0 || file.size > config.size) {
-
-            errors.push(
-                `Nieprawidłowy rozmiar: ${file.name}`
-            );
-
-            continue;
-
-        }
-
-        const duplicate = selectedMedia.some(media =>
-
-            media.type === type &&
-            media.file.name === file.name &&
-            media.file.size === file.size &&
-            media.file.lastModified === file.lastModified
-
-        );
-
-        if (duplicate) {
-            continue;
-        }
-
-        selectedMedia.push({
-
-            type: type,
-            file: file,
-            previewUrl: URL.createObjectURL(file)
-
-        });
-
-    }
-
-    mediaError.textContent = errors.join(" ");
-
-    refreshMedia();
-
-}
-
-imageInput.addEventListener("change", () => {
-
-    addFiles(
-        Array.from(imageInput.files),
-        "image"
-    );
-
-});
-
-videoInput.addEventListener("change", () => {
-
-    addFiles(
-        Array.from(videoInput.files),
-        "video"
-    );
-
-});
 
 
 /* ========================================
@@ -342,9 +206,7 @@ function extractYouTubeId(value) {
                 if (match) {
                     id = match[1];
                 }
-
             }
-
         }
 
         if (!id || !/^[A-Za-z0-9_-]{11}$/.test(id)) {
@@ -358,7 +220,6 @@ function extractYouTubeId(value) {
         return null;
 
     }
-
 }
 
 function addYouTubeVideo() {
@@ -371,7 +232,6 @@ function addYouTubeVideo() {
             "Możesz dodać maksymalnie 3 filmy YouTube.";
 
         return;
-
     }
 
     const videoId = extractYouTubeId(
@@ -384,7 +244,6 @@ function addYouTubeVideo() {
             "Podaj poprawny adres filmu YouTube.";
 
         return;
-
     }
 
     const duplicate = selectedMedia.some(media =>
@@ -400,10 +259,11 @@ function addYouTubeVideo() {
             "Ten film został już dodany.";
 
         return;
-
     }
 
     selectedMedia.push({
+
+        existing: false,
 
         type: "youtube",
 
@@ -416,7 +276,6 @@ function addYouTubeVideo() {
     youtubeInput.value = "";
 
     refreshMedia();
-
 }
 
 addYoutubeButton.addEventListener(
@@ -431,8 +290,220 @@ youtubeInput.addEventListener("keydown", event => {
         event.preventDefault();
 
         addYouTubeVideo();
-
     }
+
+});
+
+
+/* ========================================
+   WCZYTANIE ISTNIEJĄCYCH MULTIMEDIÓW
+   ======================================== */
+
+function loadExistingMedia() {
+
+    // Podczas tworzenia nowego posta lista będzie pusta
+
+    const existing = JSON.parse(
+        postForm.dataset.existingMedia || "[]"
+    );
+
+    if (!Array.isArray(existing)) {
+        throw new Error("Nieprawidłowe dane multimediów.");
+    }
+
+    for (const media of existing) {
+
+        if (
+            !["image", "video", "youtube"].includes(media.media_type) ||
+            !/^[1-9][0-9]*$/.test(String(media.id))
+        ) {
+            throw new Error("Nieprawidłowe multimedia.");
+        }
+
+        const videoId = media.media_type === "youtube"
+            ? extractYouTubeId(media.external_url || "")
+            : null;
+
+        selectedMedia.push({
+
+            existing: true,
+
+            id: String(media.id),
+
+            type: media.media_type,
+
+            filePath: media.file_path,
+
+            videoId: videoId,
+
+            url: videoId
+                ? `https://www.youtube.com/watch?v=${videoId}`
+                : null,
+
+            altText: media.alt_text || ""
+
+        });
+    }
+}
+
+
+/* ========================================
+   SYNCHRONIZACJA FORMULARZA
+   ======================================== */
+
+function updateMediaInputs() {
+
+    const imageTransfer = new DataTransfer();
+    const videoTransfer = new DataTransfer();
+
+    const youtubeUrls = [];
+    const mediaOrder = [];
+
+    let imageIndex = 0;
+    let videoIndex = 0;
+    let youtubeIndex = 0;
+
+    for (const media of selectedMedia) {
+
+        // Istniejące multimedia nie są ponownie przesyłane
+
+        if (media.existing) {
+
+            mediaOrder.push(
+                `existing:${media.id}`
+            );
+
+            continue;
+        }
+
+        switch (media.type) {
+
+            case "image":
+
+                imageTransfer.items.add(media.file);
+
+                mediaOrder.push(
+                    `image:${imageIndex++}`
+                );
+
+                break;
+
+            case "video":
+
+                videoTransfer.items.add(media.file);
+
+                mediaOrder.push(
+                    `video:${videoIndex++}`
+                );
+
+                break;
+
+            case "youtube":
+
+                youtubeUrls.push(media.url);
+
+                mediaOrder.push(
+                    `youtube:${youtubeIndex++}`
+                );
+
+                break;
+        }
+    }
+
+    imageInput.files = imageTransfer.files;
+    videoInput.files = videoTransfer.files;
+
+    youtubeUrlsInput.value = JSON.stringify(youtubeUrls);
+    mediaOrderInput.value = JSON.stringify(mediaOrder);
+}
+
+
+/* ========================================
+   DODAWANIE NOWYCH PLIKÓW
+   ======================================== */
+
+function addFiles(files, type) {
+
+    const config = MEDIA_LIMITS[type];
+    const errors = [];
+
+    for (const file of files) {
+
+        if (countMedia(type) >= config.count) {
+
+            errors.push(
+                `Przekroczono limit: ${config.count} plików tego typu.`
+            );
+
+            break;
+        }
+
+        if (!config.types.includes(file.type)) {
+
+            errors.push(
+                `Niedozwolony format: ${file.name}`
+            );
+
+            continue;
+        }
+
+        if (file.size === 0 || file.size > config.size) {
+
+            errors.push(
+                `Nieprawidłowy rozmiar: ${file.name}`
+            );
+
+            continue;
+        }
+
+        const duplicate = selectedMedia.some(media =>
+
+            !media.existing &&
+            media.type === type &&
+            media.file &&
+            media.file.name === file.name &&
+            media.file.size === file.size &&
+            media.file.lastModified === file.lastModified
+
+        );
+
+        if (duplicate) {
+            continue;
+        }
+
+        selectedMedia.push({
+
+            existing: false,
+
+            type: type,
+
+            file: file,
+
+            previewUrl: URL.createObjectURL(file)
+
+        });
+    }
+
+    mediaError.textContent = errors.join(" ");
+
+    refreshMedia();
+}
+
+imageInput.addEventListener("change", () => {
+
+    addFiles(
+        Array.from(imageInput.files),
+        "image"
+    );
+
+});
+
+videoInput.addEventListener("change", () => {
+
+    addFiles(
+        Array.from(videoInput.files),
+        "video"
+    );
 
 });
 
@@ -454,7 +525,6 @@ function removeMedia(index) {
     mediaError.textContent = "";
 
     refreshMedia();
-
 }
 
 function moveMedia(index, direction) {
@@ -477,7 +547,6 @@ function moveMedia(index, direction) {
     ];
 
     refreshMedia();
-
 }
 
 
@@ -499,7 +568,6 @@ function createMediaButton(text, label, handler) {
     button.addEventListener("click", handler);
 
     return button;
-
 }
 
 function renderMediaPreview() {
@@ -514,21 +582,27 @@ function renderMediaPreview() {
     selectedMedia.forEach((media, index) => {
 
         const card = document.createElement("article");
-
         card.className = "media-preview-card";
 
         const typeLabel = document.createElement("span");
-
         typeLabel.className = "media-type-badge";
 
         const position = document.createElement("span");
-
         position.className = "media-position";
         position.textContent = index + 1;
 
         const filename = document.createElement("span");
-
         filename.className = "media-filename";
+
+        // Źródło lokalnego pliku
+
+        const source = media.existing
+            ? (
+                isLocalMediaPath(media.filePath)
+                    ? media.filePath
+                    : null
+            )
+            : media.previewUrl;
 
         // Zdjęcie
 
@@ -536,15 +610,21 @@ function renderMediaPreview() {
 
             const image = document.createElement("img");
 
-            image.src = media.previewUrl;
-            image.alt = media.file.name;
+            if (source) {
+                image.src = source;
+            }
+
+            image.alt = media.existing
+                ? media.altText || "Zdjęcie aktualności"
+                : media.file.name;
 
             typeLabel.textContent = "Zdjęcie";
 
-            filename.textContent = media.file.name;
+            filename.textContent = media.existing
+                ? "Zapisane zdjęcie"
+                : media.file.name;
 
             card.appendChild(image);
-
         }
 
         // Film z dysku
@@ -553,7 +633,9 @@ function renderMediaPreview() {
 
             const video = document.createElement("video");
 
-            video.src = media.previewUrl;
+            if (source) {
+                video.src = source;
+            }
 
             video.controls = true;
             video.preload = "metadata";
@@ -561,11 +643,11 @@ function renderMediaPreview() {
 
             typeLabel.textContent = "Film";
 
-            filename.textContent =
-                `${media.file.name} (${formatFileSize(media.file.size)})`;
+            filename.textContent = media.existing
+                ? "Zapisany film"
+                : `${media.file.name} (${formatFileSize(media.file.size)})`;
 
             card.appendChild(video);
-
         }
 
         // YouTube
@@ -573,31 +655,40 @@ function renderMediaPreview() {
         if (media.type === "youtube") {
 
             const preview = document.createElement("div");
-
             preview.className = "youtube-preview";
 
             const icon = document.createElement("span");
-
             icon.className = "youtube-play-icon";
             icon.textContent = "▶";
 
-            const link = document.createElement("a");
+            preview.appendChild(icon);
 
-            link.href = media.url;
-            link.target = "_blank";
-            link.rel = "noopener noreferrer";
-            link.textContent = "Otwórz film";
+            if (media.url) {
 
-            preview.append(icon, link);
+                const link = document.createElement("a");
+
+                link.href = media.url;
+                link.target = "_blank";
+                link.rel = "noopener noreferrer";
+                link.textContent = "Otwórz film";
+
+                preview.appendChild(link);
+            }
 
             typeLabel.textContent = "YouTube";
 
-            filename.textContent =
-                `YouTube: ${media.videoId}`;
+            filename.textContent = media.videoId
+                ? `YouTube: ${media.videoId}`
+                : "Nieprawidłowy adres YouTube";
 
             card.appendChild(preview);
-
         }
+
+        // Informacja czy plik jest nowy lub zapisany
+
+        typeLabel.textContent += media.existing
+            ? " · Zapisane"
+            : " · Nowe";
 
         filename.title = filename.textContent;
 
@@ -608,7 +699,6 @@ function renderMediaPreview() {
         // Przyciski sterujące
 
         const controls = document.createElement("div");
-
         controls.className = "media-controls";
 
         const moveUp = createMediaButton(
@@ -653,7 +743,6 @@ function renderMediaPreview() {
         mediaPreview.appendChild(card);
 
     });
-
 }
 
 function refreshMedia() {
@@ -661,7 +750,6 @@ function refreshMedia() {
     updateMediaInputs();
 
     renderMediaPreview();
-
 }
 
 
@@ -681,7 +769,6 @@ postForm.addEventListener("submit", event => {
         quill.focus();
 
         return;
-
     }
 
     if (youtubeInput.value.trim() !== "") {
@@ -694,19 +781,62 @@ postForm.addEventListener("submit", event => {
         youtubeInput.focus();
 
         return;
-
     }
 
-    contentInput.value = quill.getSemanticHTML();
+    try {
 
-    updateMediaInputs();
+        contentInput.value = quill.getSemanticHTML();
 
-    saveButton.disabled = true;
+        updateMediaInputs();
 
-    saveButton.textContent = "Zapisywanie...";
+        saveButton.disabled = true;
+
+        saveButton.textContent = "Zapisywanie...";
+
+    } catch (error) {
+
+        event.preventDefault();
+
+        mediaError.textContent =
+            "Nie udało się przygotować formularza do zapisu.";
+
+        console.error(error);
+    }
 
 });
 
-refreshMedia();
 
-saveButton.disabled = false;
+/* ========================================
+   INICJALIZACJA
+   ======================================== */
+
+try {
+
+    loadExistingMedia();
+
+    refreshMedia();
+
+    saveButton.disabled = false;
+
+} catch (error) {
+
+    mediaError.textContent =
+        "Nie udało się zainicjalizować formularza.";
+
+    saveButton.disabled = true;
+
+    console.error(error);
+}
+
+// Przywrócenie przycisku po powrocie w przeglądarce
+
+window.addEventListener("pageshow", event => {
+
+    if (event.persisted) {
+
+        saveButton.disabled = false;
+        saveButton.textContent = originalButtonText;
+
+    }
+
+});
