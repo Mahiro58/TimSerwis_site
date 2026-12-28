@@ -1,0 +1,557 @@
+/* ========================================
+   TIMSERWIS - AKTUALNOŚCI
+   ======================================== */
+
+.news-section {
+    width: 100%;
+    padding: 75px 24px 90px;
+    background: #f7f9fc;
+    box-sizing: border-box;
+}
+
+.news-container {
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+
+/* ========================================
+   NAGŁÓWEK
+   ======================================== */
+
+.news-heading {
+    text-align: center;
+    margin-bottom: 45px;
+}
+
+.news-heading h2 {
+    margin: 0 0 12px;
+    color: #1f2937;
+    font-size: 34px;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.news-heading p {
+    margin: 0;
+    color: #64748b;
+    font-size: 16px;
+    line-height: 1.6;
+}
+
+
+/* ========================================
+   LISTA AKTUALNOŚCI
+   ======================================== */
+
+.news-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 30px;
+}
+
+
+/* ========================================
+   KAFELEK AKTUALNOŚCI
+   ======================================== */
+
+.news-card {
+    display: flex;
+    align-items: flex-start;
+
+    width: 100%;
+    min-width: 0;
+
+    background: #ffffff;
+
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+
+    box-sizing: border-box;
+    overflow: hidden;
+
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.05);
+}
+
+
+/* ========================================
+   GALERIA - LEWA STRONA
+   ======================================== */
+
+.news-gallery {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    flex: 0 0 40%;
+    min-width: 0;
+
+    padding: 20px;
+
+    box-sizing: border-box;
+}
+
+.news-gallery-viewport {
+    position: relative;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 100%;
+    aspect-ratio: 4 / 3;
+
+    background: #f5f7fa;
+
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+
+/* ========================================
+   ZDJĘCIA I FILMY
+   ======================================== */
+
+.news-gallery-image,
+.news-gallery-video {
+    display: block;
+
+    width: 100%;
+    height: 100%;
+
+    object-fit: contain;
+    object-position: center;
+
+    border-radius: 8px;
+}
+
+.news-gallery-video {
+    background: #111827;
+}
+
+.news-gallery-iframe {
+    display: block;
+
+    width: 100%;
+    height: 100%;
+
+    border: 0;
+
+    background: #000000;
+}
+
+
+/* ========================================
+   STEROWANIE GALERIĄ
+   ======================================== */
+
+.news-gallery-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+}
+
+.news-gallery-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 44px;
+    height: 44px;
+
+    padding: 0;
+
+    background: #ffffff;
+    color: #0066cc;
+
+    border: 1px solid #dbe3ec;
+    border-radius: 8px;
+
+    font-size: 32px;
+    line-height: 1;
+
+    cursor: pointer;
+
+    transition:
+        background-color 0.2s ease,
+        color 0.2s ease;
+}
+
+.news-gallery-button:hover {
+    background: #0066cc;
+    color: #ffffff;
+}
+
+.news-gallery-button:focus-visible {
+    outline: 3px solid #93c5fd;
+    outline-offset: 3px;
+}
+
+.news-gallery-counter {
+    min-width: 50px;
+
+    text-align: center;
+
+    color: #64748b;
+    font-size: 14px;
+}
+
+
+/* ========================================
+   YOUTUBE
+   ======================================== */
+
+.news-youtube-preview {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+
+    width: 100%;
+    height: 100%;
+
+    padding: 20px;
+
+    background: #111827;
+    color: #ffffff;
+
+    border: none;
+
+    font: inherit;
+    font-weight: 600;
+
+    cursor: pointer;
+}
+
+.news-youtube-play {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 74px;
+    height: 52px;
+
+    background: #ff0033;
+    color: #ffffff;
+
+    border-radius: 12px;
+
+    font-size: 25px;
+
+    transition: transform 0.2s ease;
+}
+
+.news-youtube-preview:hover .news-youtube-play {
+    transform: scale(1.08);
+}
+
+.news-youtube-link {
+    color: #0066cc;
+    text-align: center;
+    font-size: 13px;
+    text-decoration: none;
+}
+
+.news-youtube-link:hover {
+    text-decoration: underline;
+}
+
+.news-youtube-link[hidden] {
+    display: none;
+}
+
+
+/* ========================================
+   TREŚĆ - PRAWA STRONA
+   ======================================== */
+
+.news-card-content {
+    display: flex;
+    flex-direction: column;
+
+    flex: 1;
+    min-width: 0;
+
+    padding: 32px;
+
+    box-sizing: border-box;
+}
+
+.news-date {
+    display: block;
+
+    margin-bottom: 12px;
+
+    color: #64748b;
+    font-size: 13px;
+}
+
+.news-title {
+    margin: 0 0 20px;
+
+    color: #1f2937;
+
+    font-size: 27px;
+    font-weight: 700;
+    line-height: 1.35;
+
+    overflow-wrap: anywhere;
+}
+
+
+/* ========================================
+   FORMATOWANIE TREŚCI QUILL
+   ======================================== */
+
+.news-description {
+    color: #475569;
+
+    font-size: 16px;
+    line-height: 1.8;
+    font-weight: 400;
+
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.news-description p {
+    margin: 0 0 14px;
+}
+
+.news-description h1,
+.news-description h2,
+.news-description h3 {
+    margin: 20px 0 12px;
+
+    color: #1f2937;
+
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+.news-description h1 {
+    font-size: 26px;
+}
+
+.news-description h2 {
+    font-size: 23px;
+}
+
+.news-description h3 {
+    font-size: 20px;
+}
+
+.news-description strong,
+.news-description b {
+    font-weight: 700;
+}
+
+.news-description ul,
+.news-description ol {
+    margin: 0 0 16px;
+    padding-left: 26px;
+}
+
+.news-description ul {
+    list-style-type: disc;
+}
+
+.news-description ol {
+    list-style-type: decimal;
+}
+
+.news-description li {
+    margin-bottom: 5px;
+}
+
+.news-description a {
+    color: #0066cc;
+    text-decoration: underline;
+}
+
+.news-description blockquote {
+    margin: 18px 0;
+
+    padding: 12px 18px;
+
+    background: #f5f7fa;
+
+    border-left: 4px solid #0066cc;
+
+    color: #475569;
+    font-style: italic;
+}
+
+.news-description > :last-child {
+    margin-bottom: 0;
+}
+
+
+/* ========================================
+   KLASY FORMATOWANIA QUILL
+   ======================================== */
+
+.news-description .ql-align-center {
+    text-align: center;
+}
+
+.news-description .ql-align-right {
+    text-align: right;
+}
+
+.news-description .ql-align-justify {
+    text-align: justify;
+}
+
+.news-description .ql-size-small {
+    font-size: 0.75em;
+}
+
+.news-description .ql-size-large {
+    font-size: 1.5em;
+}
+
+.news-description .ql-size-huge {
+    font-size: 2em;
+}
+
+
+/* ========================================
+   KOMUNIKATY
+   ======================================== */
+
+.news-message {
+    margin: 0;
+    padding: 35px 20px;
+
+    text-align: center;
+
+    color: #64748b;
+    font-size: 16px;
+}
+
+
+/* ========================================
+   RESPONSYWNOŚĆ - TABLET
+   ======================================== */
+
+@media (max-width: 900px) {
+
+    .news-section {
+        padding: 60px 20px 70px;
+    }
+
+    .news-heading h2 {
+        font-size: 30px;
+    }
+
+    .news-gallery {
+        padding: 16px;
+    }
+
+    .news-card-content {
+        padding: 24px;
+    }
+
+    .news-title {
+        font-size: 23px;
+    }
+
+}
+
+
+/* ========================================
+   RESPONSYWNOŚĆ - TELEFON
+   ======================================== */
+
+@media (max-width: 768px) {
+
+    .news-card {
+        flex-direction: column;
+    }
+
+    .news-gallery {
+        flex: 0 0 auto;
+
+        width: 100%;
+        padding: 16px;
+
+        box-sizing: border-box;
+    }
+
+    .news-gallery-viewport {
+        aspect-ratio: 4 / 3;
+        max-height: 420px;
+    }
+
+    .news-card-content {
+        width: 100%;
+        padding: 24px;
+    }
+
+    .news-title {
+        font-size: 22px;
+    }
+
+}
+
+
+@media (max-width: 480px) {
+
+    .news-section {
+        padding: 45px 16px 60px;
+    }
+
+    .news-heading {
+        margin-bottom: 30px;
+    }
+
+    .news-heading h2 {
+        font-size: 27px;
+    }
+
+    .news-heading p {
+        font-size: 14px;
+    }
+
+    .news-grid {
+        gap: 20px;
+    }
+
+    .news-gallery {
+        padding: 12px;
+    }
+
+    .news-card-content {
+        padding: 20px;
+    }
+
+    .news-title {
+        font-size: 21px;
+        margin-bottom: 14px;
+    }
+
+    .news-description {
+        font-size: 15px;
+        line-height: 1.7;
+    }
+
+    .news-description h1 {
+        font-size: 23px;
+    }
+
+    .news-description h2 {
+        font-size: 21px;
+    }
+
+    .news-description h3 {
+        font-size: 18px;
+    }
+
+}

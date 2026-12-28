@@ -89,6 +89,14 @@ $mediaCount = $db->query(
             <p>Utwórz nowy post na stronie głównej.</p>
         </a>
 
+        <a class="dashboard-link" href="/admin/change-password.php">
+
+            <h2>Zmień hasło</h2>
+
+            <p>Zaktualizuj hasło do swojego konta administratora.</p>
+
+        </a>
+
         <a class="dashboard-link" href="/">
             <h2>Strona główna</h2>
             <p>Przejdź do publicznej strony TimSerwis.</p>
