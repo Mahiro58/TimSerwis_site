@@ -20,11 +20,7 @@ $status = 'draft';
 
 function escapeValue(string $value): string
 {
-    return htmlspecialchars(
-        $value,
-        ENT_QUOTES,
-        'UTF-8'
-    );
+    return htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -38,7 +34,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit('Przekroczono dopuszczalny rozmiar formularza.');
     }
 
-    // Weryfikacja tokena CSRF
+    // CSRF
 
     $token = $_POST['csrf_token'] ?? '';
 
@@ -50,7 +46,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit('Nieprawidłowy token formularza.');
     }
 
-    // Pobranie danych formularza
+    // Dane aktualności
 
     $titleInput = $_POST['title'] ?? '';
     $contentInput = $_POST['content'] ?? '';
@@ -78,11 +74,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         $error = 'Tytuł może mieć maksymalnie 200 znaków.';
 
-    } elseif (!in_array(
-        $status,
-        ['draft', 'published'],
-        true
-    )) {
+    } elseif (!in_array($status, ['draft', 'published'], true)) {
 
         $error = 'Nieprawidłowy status aktualności.';
 
@@ -93,10 +85,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         try {
 
-            // Pobranie przesłanych zdjęć
+            // Zdjęcia i filmy
 
             $images = isset($_FILES['images'])
                 ? normalizeUploadedFiles($_FILES['images'])
+                : [];
+
+            $videos = isset($_FILES['videos'])
+                ? normalizeUploadedFiles($_FILES['videos'])
                 : [];
 
             if (count($images) > MAX_POST_IMAGES) {
@@ -105,11 +101,97 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 );
             }
 
-            // Połączenie z MySQL
+            if (count($videos) > MAX_POST_VIDEOS) {
+                throw new MediaUploadException(
+                    'Możesz dodać maksymalnie 3 filmy.'
+                );
+            }
+
+            // YouTube i kolejność multimediów
+
+            $youtubeInput = $_POST['youtube_urls'] ?? '[]';
+            $orderInput = $_POST['media_order'] ?? '[]';
+
+            if (
+                !is_string($youtubeInput)
+                || !is_string($orderInput)
+            ) {
+                throw new MediaUploadException(
+                    'Nieprawidłowe dane multimediów.'
+                );
+            }
+
+            $youtubeUrls = json_decode($youtubeInput, true);
+            $mediaOrder = json_decode($orderInput, true);
+
+            if (
+                !is_array($youtubeUrls)
+                || !array_is_list($youtubeUrls)
+                || !is_array($mediaOrder)
+                || !array_is_list($mediaOrder)
+            ) {
+                throw new MediaUploadException(
+                    'Nieprawidłowa lista multimediów.'
+                );
+            }
+
+            if (count($youtubeUrls) > MAX_POST_YOUTUBE) {
+                throw new MediaUploadException(
+                    'Możesz dodać maksymalnie 3 filmy YouTube.'
+                );
+            }
+
+            foreach ($youtubeUrls as $index => $url) {
+
+                if (!is_string($url)) {
+                    throw new MediaUploadException(
+                        'Nieprawidłowy adres YouTube.'
+                    );
+                }
+
+                $youtubeUrls[$index] = normalizeYouTubeUrl($url);
+            }
+
+            // Sprawdzenie kolejności
+
+            $expectedKeys = [];
+
+            foreach ($images as $index => $image) {
+                $expectedKeys[] = 'image:' . $index;
+            }
+
+            foreach ($videos as $index => $video) {
+                $expectedKeys[] = 'video:' . $index;
+            }
+
+            foreach ($youtubeUrls as $index => $url) {
+                $expectedKeys[] = 'youtube:' . $index;
+            }
+
+            foreach ($mediaOrder as $key) {
+
+                if (!is_string($key)) {
+                    throw new MediaUploadException(
+                        'Nieprawidłowa kolejność multimediów.'
+                    );
+                }
+            }
+
+            $receivedKeys = $mediaOrder;
+
+            sort($expectedKeys, SORT_STRING);
+            sort($receivedKeys, SORT_STRING);
+
+            if ($expectedKeys !== $receivedKeys) {
+                throw new MediaUploadException(
+                    'Lista multimediów jest niekompletna. '
+                    . 'Dodaj pliki ponownie.'
+                );
+            }
+
+            // Połączenie z bazą danych
 
             $db = getDatabaseConnection();
-
-            // Rozpoczęcie transakcji
 
             $db->beginTransaction();
 
@@ -146,11 +228,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'publish_status' => $status
             ]);
 
-            // Identyfikator nowej aktualności
-
             $postId = (int)$db->lastInsertId();
 
-            // Przygotowanie zapytania dla multimediów
+            // Zapytanie zapisujące multimedia
 
             $mediaStmt = $db->prepare(
                 "INSERT INTO post_media
@@ -165,48 +245,80 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                  VALUES
                     (
                         :post_id,
-                        'image',
+                        :media_type,
                         :file_path,
-                        NULL,
+                        :external_url,
                         :alt_text,
                         :sort_order
                     )"
             );
 
-            // Zapis wszystkich zdjęć
+            // Zapis zgodnie z kolejnością użytkownika
 
-            foreach ($images as $index => $image) {
+            foreach ($mediaOrder as $sortOrder => $key) {
 
-                $imagePath = uploadPostImage($image);
+                [$type, $index] = explode(':', $key, 2);
 
-                $uploadedFiles[] = $imagePath;
+                $index = (int)$index;
+
+                $filePath = null;
+                $externalUrl = null;
+
+                switch ($type) {
+
+                    case 'image':
+
+                        $filePath = uploadPostImage(
+                            $images[$index]
+                        );
+
+                        break;
+
+                    case 'video':
+
+                        $filePath = uploadPostVideo(
+                            $videos[$index]
+                        );
+
+                        break;
+
+                    case 'youtube':
+
+                        $externalUrl = $youtubeUrls[$index];
+
+                        break;
+
+                    default:
+
+                        throw new MediaUploadException(
+                            'Nieobsługiwany typ multimediów.'
+                        );
+                }
+
+                if ($filePath !== null) {
+                    $uploadedFiles[] = $filePath;
+                }
 
                 $mediaStmt->execute([
                     'post_id' => $postId,
-                    'file_path' => $imagePath,
+                    'media_type' => $type,
+                    'file_path' => $filePath,
+                    'external_url' => $externalUrl,
                     'alt_text' => null,
-                    'sort_order' => $index
+                    'sort_order' => $sortOrder
                 ]);
             }
 
-            // Zatwierdzenie transakcji
-
             $db->commit();
-
-            // Przekierowanie
 
             header('Location: /admin/posts.php', true, 303);
             exit;
 
         } catch (Throwable $e) {
 
-            // Wycofanie zmian w bazie danych
-
             if ($db !== null && $db->inTransaction()) {
                 $db->rollBack();
             }
-
-            // Usunięcie przesłanych plików
 
             foreach ($uploadedFiles as $path) {
                 deletePostMediaFile($path);
@@ -252,7 +364,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     ></script>
 
     <script
-        src="/admin/create-post.js"
+        src="/admin/post-form.js"
         defer
     ></script>
 </head>
@@ -279,6 +391,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <?php endif; ?>
 
+    <noscript>
+        <p class="form-error">
+            Formularz wymaga włączonego JavaScript.
+        </p>
+    </noscript>
+
     <form
         method="POST"
         enctype="multipart/form-data"
@@ -290,6 +408,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             type="hidden"
             name="csrf_token"
             value="<?= escapeValue($_SESSION['post_csrf']) ?>"
+        >
+
+        <input
+            type="hidden"
+            name="media_order"
+            id="media-order"
+            value="[]"
+        >
+
+        <input
+            type="hidden"
+            name="youtube_urls"
+            id="youtube-urls"
+            value="[]"
         >
 
         <!-- Tytuł -->
@@ -307,9 +439,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             required
         >
 
-        <!-- Treść -->
+        <!-- Edytor Quill -->
 
-        <label id="content-label" for="content">
+        <label id="content-label">
             Treść aktualności
         </label>
 
@@ -341,11 +473,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <h2>Multimedia</h2>
 
             <p class="media-description">
-                Dodaj zdjęcia do swojej aktualności.
+                Dodaj zdjęcia, filmy lub materiały YouTube.
+                Możesz dowolnie zmieniać ich kolejność.
             </p>
 
+            <!-- Zdjęcia -->
+
             <label for="images">
-                Zdjęcia aktualności
+                Zdjęcia
             </label>
 
             <input
@@ -358,17 +493,84 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             <small>
                 Maksymalnie 10 zdjęć po 5 MB.
-                Dozwolone formaty: JPG, PNG, WEBP.
+                Formaty: JPG, PNG, WEBP.
+            </small>
+
+            <!-- Filmy -->
+
+            <label for="videos">
+                Filmy z dysku
+            </label>
+
+            <input
+                type="file"
+                id="videos"
+                name="videos[]"
+                accept="video/mp4,video/webm"
+                multiple
+            >
+
+            <small>
+                Maksymalnie 3 filmy po 50 MB.
+                Formaty: MP4, WebM.
+            </small>
+
+            <!-- YouTube -->
+
+            <label for="youtube-input">
+                Film YouTube
+            </label>
+
+            <div class="youtube-input-group">
+
+                <input
+                    type="text"
+                    id="youtube-input"
+                    inputmode="url"
+                    placeholder="Wklej adres filmu YouTube"
+                >
+
+                <button
+                    type="button"
+                    id="add-youtube"
+                    class="media-secondary-button"
+                >
+                    Dodaj
+                </button>
+
+            </div>
+
+            <small>
+                Maksymalnie 3 filmy YouTube.
             </small>
 
             <p
-                id="image-error"
+                id="media-error"
                 class="media-error"
                 role="alert"
             ></p>
 
+            <!-- Wspólna lista multimediów -->
+
+            <div class="media-list-header">
+
+                <h3>Dodane multimedia</h3>
+
+                <span id="media-count">
+                    0 / 16
+                </span>
+
+            </div>
+
+            <p
+                id="media-empty"
+                class="media-description"
+            >
+                Nie dodano jeszcze multimediów.
+            </p>
+
             <div
-                id="image-preview"
+                id="media-preview"
                 class="media-preview-grid"
             ></div>
 
@@ -401,6 +603,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <button
             type="submit"
             class="admin-button"
+            id="save-post"
+            disabled
         >
             Zapisz aktualność
         </button>
