@@ -45,7 +45,27 @@ $mediaCount = $db->query(
 
     <header class="admin-header">
         <h1>Panel administratora</h1>
-        <a href="/admin/logout.php">Wyloguj się</a>
+        <form
+            method="POST"
+            action="/admin/logout.php"
+            class="logout-form"
+        >
+
+            <input
+                type="hidden"
+                name="csrf_token"
+                value="<?= htmlspecialchars(
+                    getLogoutToken(),
+                    ENT_QUOTES,
+                    'UTF-8'
+                ) ?>"
+            >
+
+            <button type="submit" class="logout-button">
+                Wyloguj się
+            </button>
+
+        </form>
     </header>
 
     <section class="dashboard-welcome">

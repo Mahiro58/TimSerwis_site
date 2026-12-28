@@ -150,7 +150,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                     // Zmiana identyfikatora sesji
 
-                    session_regenerate_id(true);
+                    // Zachowanie aktualnej sesji po zmianie hasła
+
+                    $_SESSION['password_fingerprint'] = hash(
+                        'sha256',
+                        $newHash
+                    );
+
+                    if (!session_regenerate_id(true)) {
+
+                        clearAdminSession();
+
+                        header(
+                            'Location: /admin/login.php',
+                            true,
+                            303
+                        );
+
+                        exit;
+                    }
 
                     // Odnowienie tokena CSRF
 
