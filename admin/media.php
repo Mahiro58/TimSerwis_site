@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . '/../config/settings.php';
+
 const MAX_POST_IMAGES = 10;
 const MAX_POST_VIDEOS = 3;
 const MAX_POST_YOUTUBE = 3;
@@ -13,11 +15,9 @@ class MediaUploadException extends RuntimeException
 
 function getPostMediaDirectory(): string
 {
-    $configured = getenv('MEDIA_STORAGE_DIR');
+    $config = getAppConfig();
 
-    $directory = $configured !== false && $configured !== ''
-        ? $configured
-        : dirname(__DIR__, 2) . '/timserwis_media';
+    $directory = $config['media_storage_dir'];
 
     if (!is_dir($directory)) {
 

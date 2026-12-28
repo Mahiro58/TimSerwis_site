@@ -1,23 +1,40 @@
 <?php
 
+require_once __DIR__ . '/settings.php';
+
 function getDatabaseConnection(): PDO
 {
-    $host = getenv('DB_HOST') ?: 'localhost';
-    $port = getenv('DB_PORT') ?: '3306';
-    $dbname = getenv('DB_NAME') ?: 'timserwis_db';
+    static $pdo = null;
 
-    $username = getenv('DB_USER');
-    $password = getenv('DB_PASSWORD');
-
-    if ($username === false || $password === false) {
-        throw new RuntimeException('Brak konfiguracji bazy danych.');
+    if ($pdo !== null) {
+        return $pdo;
     }
+
+    $config = getAppConfig();
+
+    $host = $config['db_host'];
+    $port = $config['db_port'];
+    $dbname = $config['db_name'];
+    $username = $config['db_user'];
+    $password = $config['db_password'];
 
     $dsn = "mysql:host=$host;port=$port;dbname=$dbname;charset=utf8mb4";
 
-    return new PDO($dsn, $username, $password, [
-        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-        PDO::ATTR_EMULATE_PREPARES => false
-    ]);
+    $pdo = new PDO(
+        $dsn,
+        $username,
+        $password,
+        [
+            PDO::ATTR_ERRMODE =>
+                PDO::ERRMODE_EXCEPTION,
+
+            PDO::ATTR_DEFAULT_FETCH_MODE =>
+                PDO::FETCH_ASSOC,
+
+            PDO::ATTR_EMULATE_PREPARES =>
+                false
+        ]
+    );
+
+    return $pdo;
 }
