@@ -11,6 +11,54 @@ class MediaUploadException extends RuntimeException
 {
 }
 
+function getPostMediaDirectory(): string
+{
+    $configured = getenv('MEDIA_STORAGE_DIR');
+
+    $directory = $configured !== false && $configured !== ''
+        ? $configured
+        : dirname(__DIR__, 2) . '/timserwis_media';
+
+    if (!is_dir($directory)) {
+
+        if (
+            !mkdir($directory, 0750, true)
+            && !is_dir($directory)
+        ) {
+            throw new RuntimeException(
+                'Nie można utworzyć katalogu multimediów.'
+            );
+        }
+    }
+
+    $realDirectory = realpath($directory);
+
+    $publicRoot = realpath(__DIR__ . '/..');
+
+    if ($realDirectory === false || $publicRoot === false) {
+
+        throw new RuntimeException(
+            'Nieprawidłowa konfiguracja katalogu multimediów.'
+        );
+    }
+
+    // Katalog nie może znajdować się wewnątrz strony
+
+    if (
+        $realDirectory === $publicRoot
+        || str_starts_with(
+            $realDirectory,
+            $publicRoot . DIRECTORY_SEPARATOR
+        )
+    ) {
+        throw new RuntimeException(
+            'Multimedia muszą znajdować się poza katalogiem publicznym.'
+        );
+    }
+
+    return $realDirectory . DIRECTORY_SEPARATOR;
+}
+
 function uploadPostMedia(array $file, string $mediaType): string
 {
     if ($file['error'] !== UPLOAD_ERR_OK) {
@@ -87,18 +135,7 @@ function uploadPostMedia(array $file, string $mediaType): string
 
     $uploadDirectory = __DIR__ . '/../uploads/posts/';
 
-    if (!is_dir($uploadDirectory)) {
-
-        if (
-            !mkdir($uploadDirectory, 0755, true)
-            && !is_dir($uploadDirectory)
-        ) {
-            throw new RuntimeException(
-                'Nie można utworzyć folderu multimediów.'
-            );
-        }
-
-    }
+    $uploadDirectory = getPostMediaDirectory();
 
     if (!move_uploaded_file(
         $file['tmp_name'],
@@ -246,21 +283,31 @@ function normalizeYouTubeUrl(string $url): string
 function deletePostMediaFile(string $path): void
 {
     if (!preg_match(
-        '~\A/uploads/posts/[a-f0-9]{32}\.(jpg|png|webp|mp4|webm)\z~',
-        $path
+        '~\A/uploads/posts/([a-f0-9]{32}\.(jpg|png|webp|mp4|webm))\z~',
+        $path,
+        $matches
     )) {
         return;
     }
 
-    $fullPath = __DIR__ . '/..' . $path;
+    try {
 
-    if (is_file($fullPath)) {
+        $fullPath = getPostMediaDirectory() . $matches[1];
 
-        if (!unlink($fullPath)) {
-            error_log(
-                'Nie udało się usunąć pliku: ' . $path
-            );
+        if (is_file($fullPath)) {
+
+            if (!unlink($fullPath)) {
+
+                error_log(
+                    'Nie udało się usunąć multimediów: ' . $path
+                );
+            }
         }
 
+    } catch (Throwable $e) {
+
+        error_log(
+            'Błąd usuwania multimediów: ' . $e->getMessage()
+        );
     }
 }

@@ -265,7 +265,7 @@ function createMediaGallery(media, postTitle) {
 
             image.className = "news-gallery-image";
 
-            image.src = item.file_path;
+            image.src = mediaFileUrl(item.file_path);
 
             image.alt =
                 item.alt_text ||
@@ -285,7 +285,7 @@ function createMediaGallery(media, postTitle) {
 
             video.className = "news-gallery-video";
 
-            video.src = item.file_path;
+            video.src = mediaFileUrl(item.file_path);
             video.controls = true;
             video.preload = "metadata";
             video.playsInline = true;
@@ -372,4 +372,12 @@ function createMediaGallery(media, postTitle) {
     renderMedia();
 
     return gallery;
+}
+
+function mediaFileUrl(path) {
+
+    const filename = path.split("/").pop();
+
+    return `/media-file.php?file=${encodeURIComponent(filename)}`;
+
 }

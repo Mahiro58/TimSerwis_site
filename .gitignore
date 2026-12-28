@@ -20,3 +20,5 @@ Thumbs.db
 .idea/
 
 /vendor/
+
+!/uploads/posts/.htaccess

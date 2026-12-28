@@ -599,7 +599,7 @@ function renderMediaPreview() {
         const source = media.existing
             ? (
                 isLocalMediaPath(media.filePath)
-                    ? media.filePath
+                    ? mediaFileUrl(media.filePath)
                     : null
             )
             : media.previewUrl;
@@ -840,3 +840,11 @@ window.addEventListener("pageshow", event => {
     }
 
 });
+
+function mediaFileUrl(path) {
+
+    const filename = path.split("/").pop();
+
+    return `/media-file.php?file=${encodeURIComponent(filename)}`;
+
+}
