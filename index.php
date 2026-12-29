@@ -6,6 +6,7 @@
     <meta name="description" content="TimSerwis – autoryzowany dealer Husqvarna w Janowie Lubelskim. Sprzedaż i serwis sprzętu ogrodniczego, leśnego oraz budowlanego. Profesjonalna obsługa, nowoczesne rozwiązania, ponad 13 lat doświadczenia. Odwiedź nas na 14 Czerwca 55!">
     <title>TimSerwis</title>
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="/news.css">
     <link rel="stylesheet" href="libs/swiper/swiper-bundle.min.css">
 </head>
 <body>

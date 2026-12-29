@@ -8,8 +8,6 @@ function getAppConfig(): array
         return $config;
     }
 
-    // Główny katalog aplikacji
-
     $appRoot = realpath(dirname(__DIR__));
 
     if ($appRoot === false) {
@@ -20,56 +18,68 @@ function getAppConfig(): array
 
     $parentDirectory = dirname($appRoot);
 
-    // Rozpoznanie struktury hostingu LH.pl
+    $isProduction =
+        PHP_SAPI !== 'cli-server'
+        && basename($parentDirectory) === 'public_html';
 
-    if (basename($parentDirectory) === 'public_html') {
+    // Wybór środowiska
 
-        // Środowisko produkcyjne
+    if ($isProduction) {
 
-        $publicRoot = $parentDirectory;
-        $privateRoot = dirname($parentDirectory);
+        $privateRoot = $appRoot . '/private';
+
+        $configPath = $privateRoot . '/config.php';
+
+        $expectedMediaPath = $privateRoot . '/media';
 
     } else {
 
-        // Środowisko lokalne
+        $configPath = $parentDirectory
+            . '/timserwis_config/config.php';
 
-        $publicRoot = $appRoot;
-        $privateRoot = $parentDirectory;
-
+        $expectedMediaPath = $parentDirectory
+            . '/timserwis_media';
     }
 
-    // Lokalizacja prywatnej konfiguracji
-
-    $configPath = $privateRoot
-        . '/timserwis_config/config.php';
+    // Sprawdzenie konfiguracji
 
     $realPath = realpath($configPath);
 
     if (
         $realPath === false
-        || !is_readable($realPath)
         || !is_file($realPath)
+        || !is_readable($realPath)
     ) {
         throw new RuntimeException(
             'Nie znaleziono konfiguracji aplikacji.'
         );
     }
 
-    // Zabezpieczenie przed dostępem publicznym
+    // Sprawdzenie lokalizacji
 
-    if (
-        $realPath === $publicRoot
-        || str_starts_with(
-            $realPath,
-            $publicRoot . DIRECTORY_SEPARATOR
-        )
-    ) {
-        throw new RuntimeException(
-            'Nieprawidłowa lokalizacja konfiguracji.'
-        );
+    if ($isProduction) {
+
+        if ($realPath !== $privateRoot . '/config.php') {
+            throw new RuntimeException(
+                'Nieprawidłowa lokalizacja konfiguracji.'
+            );
+        }
+
+    } else {
+
+        if (
+            str_starts_with(
+                $realPath,
+                $appRoot . DIRECTORY_SEPARATOR
+            )
+        ) {
+            throw new RuntimeException(
+                'Konfiguracja znajduje się w katalogu publicznym.'
+            );
+        }
     }
 
-    // Wczytanie konfiguracji
+    // Wczytanie ustawień
 
     $loadedConfig = require $realPath;
 
@@ -78,8 +88,6 @@ function getAppConfig(): array
             'Nieprawidłowy format konfiguracji.'
         );
     }
-
-    // Wymagane ustawienia
 
     $required = [
         'db_host',
@@ -111,27 +119,37 @@ function getAppConfig(): array
         $loadedConfig['media_storage_dir']
     );
 
+    $expectedMediaPath = realpath($expectedMediaPath);
+
     if (
         $mediaPath === false
+        || $expectedMediaPath === false
         || !is_dir($mediaPath)
+        || $mediaPath !== $expectedMediaPath
     ) {
         throw new RuntimeException(
-            'Nie znaleziono katalogu multimediów.'
+            'Nieprawidłowy katalog multimediów.'
         );
     }
 
-    // Multimedia również muszą znajdować się
-    // poza katalogiem publicznym.
-
     if (
-        $mediaPath === $publicRoot
-        || str_starts_with(
-            $mediaPath,
-            $publicRoot . DIRECTORY_SEPARATOR
-        )
+        $isProduction
+        && $mediaPath !== $privateRoot . '/media'
     ) {
         throw new RuntimeException(
             'Nieprawidłowa lokalizacja multimediów.'
+        );
+    }
+
+    if (
+        !$isProduction
+        && str_starts_with(
+            $mediaPath,
+            $appRoot . DIRECTORY_SEPARATOR
+        )
+    ) {
+        throw new RuntimeException(
+            'Multimedia znajdują się w katalogu publicznym.'
         );
     }
 

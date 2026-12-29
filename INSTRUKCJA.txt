@@ -1,0 +1,38 @@
+TIMSERWIS – aktualności i multimedia
+
+1. Zrób kopię nadpisywanych plików. Upewnij się, że private/.htaccess
+   nadal zawiera Require all denied, a test bezpośredniego URL do pliku
+   w private/media zwraca 403 na domenie głównej i technicznej LH.pl.
+   Nie kopiuj prywatnej konfiguracji do repozytorium.
+
+2. Nadpisz admin/create-post.php, admin/media.php oraz admin/media-file.php.
+   Skopiuj media-file.php do katalogu głównego strony (obok app.js).
+   Nie zmieniaj admin/post-form.js, settings.php ani struktury MySQL.
+   Testuj zapis szkicu ze zdjęciem i jego podgląd w panelu. W incognito
+   odnośnik media-file.php?file=... dla szkicu ma zwrócić 404.
+
+3. Nowa publiczna lista: skopiuj posts-feed.php, app.js, news.css do
+   katalogu głównego strony. W aktualnie używanym pliku index.html lub
+   index.php, w sekcji aktualności pod Swiperem, zastąp stary kontener
+   lub stary blok generujący posty (także jego skrypt pobierania) przez:
+
+       <div id="timserwis-posts" aria-live="polite"></div>
+
+   Zostaw nagłówek sekcji i pozostałe elementy strony. W <head> dodaj:
+
+       <link rel="stylesheet" href="/news.css">
+
+   Upewnij się, że /app.js jest podłączony tylko raz (po bibliotece Swiper).
+   Nowy renderer nie uruchomi się bez kontenera timserwis-posts.
+   Jeżeli masz wątpliwości, podeślij właściwy index.html/index.php i stary
+   skrypt aktualności przed usunięciem jakiegokolwiek fragmentu.
+
+4. Sprawdź /posts-feed.php – ma zwracać JSON wyłącznie opublikowanych
+   aktualności. Odśwież stronę Ctrl+F5. Przetestuj zdjęcie, MP4/WebM,
+   YouTube, formatowanie tekstu oraz ekran telefonu.
+   Nie udostępniaj szkiców bez logowania. Niektóre filmy YouTube mają
+   blokadę osadzania ustawioną przez właściciela.
+
+Pakiet nie nadpisuje private/.htaccess, prywatnego config.php, admin.css,
+post-form.js ani pozostałych stron. Oryginalny plik index nie został
+dostarczony, dlatego integracja kontenera wymaga jednego ręcznego kroku.
